@@ -1,0 +1,1 @@
+{"description":"ARTEX do Bem — painel defensivo dos projectos do dono. Lista fechada, travão estrutural, sem capacidade ofensiva.","engines":{"node":">=18"},"main":"server.js","name":"artex-do-bem","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}

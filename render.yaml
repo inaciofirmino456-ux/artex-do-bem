@@ -1,0 +1,14 @@
+# ARTEX do Bem — serviço web defensivo para Render.
+# Sem segredos, sem base de dados, sem variáveis obrigatórias.
+# O Render define PORT automaticamente; o servidor lê process.env.PORT.
+services:
+  - type: web
+    name: artex-do-bem
+    runtime: node
+    plan: free
+    buildCommand: "true"          # sem dependências: nada para instalar
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
