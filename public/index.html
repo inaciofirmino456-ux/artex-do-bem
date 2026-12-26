@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTEX do Bem — Defesa dos meus projectos</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273549; --text:#f1f5f9; --muted:#94a3b8;
+    --accent:#22c55e; --accent-dark:#15803d; --danger:#f87171; --warn:#fbbf24;
+    --bubble-me:#15803d; --bubble-agent:#273549; --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  body{display:flex;flex-direction:column;min-height:100dvh;max-width:760px;margin:0 auto;}
+  header{padding:16px 16px 8px;}
+  h1{font-size:22px;margin:0;}
+  h1 .shield{color:var(--accent);}
+  .sub{color:var(--muted);font-size:14px;margin:6px 0 0;line-height:1.45;}
+  .projects{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px 4px;}
+  .chip{background:var(--panel);border:1px solid #334155;color:var(--text);
+    border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer;min-height:40px;}
+  .chip:active{background:var(--panel2);}
+  #chat{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:88%;padding:10px 14px;border-radius:var(--radius);line-height:1.5;
+    font-size:15px;white-space:pre-wrap;word-break:break-word;}
+  .msg.me{align-self:flex-end;background:var(--bubble-me);border-bottom-right-radius:4px;}
+  .msg.agent{align-self:flex-start;background:var(--bubble-agent);border-bottom-left-radius:4px;}
+  .msg.recusa{border:1px solid var(--danger);}
+  .msg .tag{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+  .msg.recusa .tag{color:var(--danger);}
+  .actions{display:flex;gap:8px;margin-top:10px;}
+  .actions button{flex:1;border:0;border-radius:10px;padding:12px;font-size:15px;
+    font-weight:700;cursor:pointer;min-height:48px;}
+  .btn-approve{background:var(--accent);color:#052e16;}
+  .btn-cancel{background:#334155;color:var(--text);}
+  .actions button:disabled{opacity:.45;cursor:default;}
+  form{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    background:var(--panel);border-top:1px solid #334155;position:sticky;bottom:0;}
+  #input{flex:1;border:1px solid #334155;background:var(--bg);color:var(--text);
+    border-radius:12px;padding:12px 14px;font-size:16px;min-height:48px;}
+  #send{background:var(--accent);color:#052e16;border:0;border-radius:12px;
+    padding:0 20px;font-size:16px;font-weight:700;cursor:pointer;min-height:48px;}
+  details{padding:0 16px 14px;color:var(--muted);font-size:13px;}
+  summary{cursor:pointer;padding:6px 0;color:var(--text);font-size:14px;}
+  #log{white-space:pre-wrap;line-height:1.55;max-height:220px;overflow-y:auto;}
+  .rules{line-height:1.6;}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="shield">🛡️</span> ARTEX do Bem</h1>
+  <p class="sub">Paralelo ao ARTEX ofensivo, função contrária: os agentes defendem só os
+  projectos do dono. Travão estrutural — alvo fora da lista ou ordem ofensiva é recusado
+  automaticamente. Nada corre sem a tua aprovação.</p>
+</header>
+
+<div class="projects" id="projects"></div>
+
+<main id="chat" aria-live="polite"></main>
+
+<details>
+  <summary>Regras do travão</summary>
+  <div class="rules">
+    1. Só alvos do dono (lista fechada).<br>
+    2. Só verificação defensiva: online, HTTPS, cabeçalhos de segurança.<br>
+    3. Sem exploração, sem scan, sem força bruta, sem destruição.<br>
+    4. Aprovação tua antes de qualquer verificação, comando exacto à vista.<br>
+    5. Registo de tudo na caixa negra.<br>
+    6. Recusa explicada, com alternativa do bem.
+  </div>
+</details>
+
+<details id="logBox">
+  <summary>Caixa negra (registo de acções)</summary>
+  <div id="log">A carregar…</div>
+</details>
+
+<form id="form">
+  <input id="input" type="text" autocomplete="off"
+         placeholder="Ex.: Verifica a segurança do TopBid" aria-label="A tua ordem">
+  <button id="send" type="submit">Enviar</button>
+</form>
+
+<script>
+'use strict';
+var chat = document.getElementById('chat');
+var form = document.getElementById('form');
+var input = document.getElementById('input');
+
+function addMsg(text, who, tag, extra) {
+  var div = document.createElement('div');
+  div.className = 'msg ' + who + (extra ? ' ' + extra : '');
+  if (tag) {
+    var t = document.createElement('span');
+    t.className = 'tag';
+    t.textContent = tag;
+    div.appendChild(t);
+  }
+  div.appendChild(document.createTextNode(text));
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function refreshLog() {
+  fetch('/api/log').then(function (r) { return r.json(); }).then(function (data) {
+    var lines = data.log.map(function (e) {
+      return '[' + e.at.slice(11, 19) + '] ' + e.kind + ': ' + e.detail;
+    });
+    document.getElementById('log').textContent = lines.length ? lines.join('\n') : 'Sem acções registadas.';
+  }).catch(function () {});
+}
+document.getElementById('logBox').addEventListener('toggle', refreshLog);
+
+function postJson(path, body) {
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function (r) { return r.json(); });
+}
+
+function handleReply(data) {
+  if (data.type === 'aprovacao') {
+    var div = addMsg(data.reply, 'agent', 'Ordem boa — aguarda aprovação');
+    var actions = document.createElement('div');
+    actions.className = 'actions';
+    var approve = document.createElement('button');
+    approve.className = 'btn-approve';
+    approve.textContent = 'Aprovar';
+    var cancel = document.createElement('button');
+    cancel.className = 'btn-cancel';
+    cancel.textContent = 'Cancelar';
+    actions.appendChild(approve);
+    actions.appendChild(cancel);
+    div.appendChild(actions);
+    chat.scrollTop = chat.scrollHeight;
+
+    approve.onclick = function () {
+      approve.disabled = true; cancel.disabled = true;
+      approve.textContent = 'A verificar…';
+      postJson('/api/approve', { approvalId: data.approvalId }).then(function (res) {
+        addMsg(res.reply, 'agent', res.type === 'recusa' ? 'Travão' : 'Resultado',
+               res.type === 'recusa' ? 'recusa' : '');
+        refreshLog();
+      }).catch(function () {
+        addMsg('Erro de ligação ao servidor. Tenta outra vez.', 'agent', 'Erro', 'recusa');
+      });
+    };
+    cancel.onclick = function () {
+      approve.disabled = true; cancel.disabled = true;
+      postJson('/api/cancel', { approvalId: data.approvalId }).then(function (res) {
+        addMsg(res.reply, 'agent', 'Cancelado');
+        refreshLog();
+      });
+    };
+  } else if (data.type === 'recusa') {
+    addMsg(data.reply, 'agent', 'Travão — recusa automática', 'recusa');
+  } else {
+    addMsg(data.reply, 'agent', 'Agentes do bem');
+  }
+  refreshLog();
+}
+
+function sendOrder(text) {
+  var clean = text.trim();
+  if (!clean) return;
+  addMsg(clean, 'me', 'Tu');
+  postJson('/api/chat', { message: clean }).then(handleReply).catch(function () {
+    addMsg('Erro de ligação ao servidor. Tenta outra vez.', 'agent', 'Erro', 'recusa');
+  });
+}
+
+form.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  sendOrder(input.value);
+  input.value = '';
+  input.focus();
+});
+
+fetch('/api/projects').then(function (r) { return r.json(); }).then(function (data) {
+  var box = document.getElementById('projects');
+  data.projects.forEach(function (p) {
+    var b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.textContent = 'Verificar ' + p.name;
+    b.onclick = function () { sendOrder('Verifica a segurança do ' + p.name); };
+    box.appendChild(b);
+  });
+}).catch(function () {});
+
+addMsg('Olá! Sou o ARTEX do Bem. Defendo TopBid, Kito no Gelo e BITCOIN RUN — só esses, ' +
+       'com o travão sempre ligado. Toca num botão acima ou escreve: «Verifica a segurança do TopBid».',
+       'agent', 'Agentes do bem');
+refreshLog();
+</script>
+</body>
+</html>
